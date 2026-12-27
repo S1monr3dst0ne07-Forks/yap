@@ -371,9 +371,9 @@ def project_update():
     update_yap()
 
     yap = load_yap_file(PROJECT_FILE)
-    deps = yap["dependencies"]
-    dirs = yap["directories"]
-    cust = yap["custom"]
+    name     = yap["name"]
+    packages = yap["packages"]
+    managed  = yap["managed"]
 
     remove_file("yascl")
     copy_file(PATH_COMP, "yascl")
@@ -382,7 +382,7 @@ def project_update():
     remove_dir("lib/")
     copy_dir(PATH_YLIB, "lib/")
 
-    reload_dependencies(deps, dirs, cust)
+    reload_dependencies(name, packages, managed)
 
 
 def parse_libs():
