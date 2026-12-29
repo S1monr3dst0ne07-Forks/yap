@@ -371,10 +371,7 @@ def project_update():
     check_installed()
     update_yap()
 
-    yap = load_yap_file(PROJECT_FILE)
-    name     = yap["name"]
-    packages = yap["packages"]
-    managed  = yap["managed"]
+    yap = Yapfile.load(PROJECT_FILE)
 
     if os.path.exists("yascl"):
         remove_file("yascl")
@@ -386,7 +383,7 @@ def project_update():
         remove_dir("lib/")
     copy_dir(PATH_YLIB, "lib/")
 
-    reload_dependencies(name, packages, managed)
+    reload_dependencies(yap.name, yap.packages, yap.managed)
 
 
 @dc
@@ -486,11 +483,8 @@ def install_dependency(dep, managed, installed):
         print(f"{yap_path} not found!")
         exit(1)
 
-    yap  = load_yap_file(yap_path)
-    deps = yap["packages"]
-
-    for d in deps:
-        install_dependency(d, managed, installed)
+    for pac in Yapfile.load(yap_path).packages:
+        install_dependency(pac, managed, installed)
 
 def reload_dependencies(name_bu, packages_bu, managed_bu):
     if os.path.isdir(LIBRARY_BU_PATH):
@@ -502,10 +496,10 @@ def reload_dependencies(name_bu, packages_bu, managed_bu):
 
     make_dir(LIBRARY_BU_PATH)
 
-    yap = load_yap_file(PROJECT_FILE)
-    packages = yap["packages"]
-    managed  = yap["managed"]
-    name     = yap["name"]
+    yap = Yapfile.load(PROJECT_FILE)
+    packages = yap.packages
+    managed  = yap.managed
+    name     = yap.name
 
     for d in managed:
         if not os.path.isdir(d):
@@ -584,7 +578,7 @@ def install_link(link):
     else:
         pull(path)
 
-    return load_yap_file(path + '/' + PROJECT_FILE)["name"]
+    return Yapfile.load(path + '/' + PROJECT_FILE).name
 
 def install_package(dep):
     name         = dep_name(dep)
@@ -636,10 +630,10 @@ def package():
         name = install_link(in_name)
         dep = {"name" : name, "source" : in_name}
 
-    yap      = load_yap_file(PROJECT_FILE)
-    name_bu  = yap["name"]
-    packages = yap["packages"]
-    managed  = yap["managed"]
+    yap      = Yapfile.load(PROJECT_FILE)
+    name_bu  = yap.name
+    packages = yap.packages
+    managed  = yap.managed
 
     packages_bu = packages.copy()
     managed_bu  = managed.copy()
@@ -659,10 +653,10 @@ def rm_package():
     check_project()
     check_installed()
 
-    yap      = load_yap_file(PROJECT_FILE)
-    name_bu  = yap["name"]
-    packages = yap["packages"]
-    managed  = yap["managed"]
+    yap      = Yapfile.load(PROJECT_FILE)
+    name_bu  = yap.name
+    packages = yap.packages
+    managed  = yap.managed
 
     packages_bu = packages.copy()
     managed_bu  = managed.copy()
@@ -711,21 +705,32 @@ def write_yap_file(project_name, packages, dirs, path):
 
     write_file(path, json.dumps(d, indent=4))
 
-def load_yap_file(path):
-    if not os.path.isfile(path):
-        print(f"Cannot read yapfile: {path} is not a file!")
-        exit(1)
+@dc
+class Yapfile:
+    name     : str
+    packages : list
+    managed  : list
+    version  : str
 
-    with open(path) as f:
-        text = f.read()
-    content = json.loads(text)
+    @classmethod
+    def load(cls, path):
+        if not os.path.isfile(path):
+            print(f"Cannot read yapfile: {path} is not a file!")
+            exit(1)
 
-    if "packages" not in content or "managed" not in content or \
-       "version"  not in content or "name"    not in content:
-        print(f"yapfile {path} is malformed!")
-        exit(1)
+        with open(path, 'r') as f:
+            content = json.load(f)
 
-    return content
+        try:
+            return cls(
+                name     = content["name"    ],
+                packages = content["packages"],
+                managed  = content["managed" ],
+                version  = content["version" ],
+            )
+        except:
+            print(f"yapfile {path} is malformed!")
+            exit(1)
 
 def project():
     check_installed()
@@ -776,9 +781,7 @@ def project():
 def dependencies():
     check_project()
 
-    dep_file = load_yap_file(PROJECT_FILE)
-
-    print(dep_file)
+    print(Yapfile.load(PROJECT_FILE))
 
 
 def gitignore():
