@@ -2,3 +2,4 @@ foo https://github.com/cdev-eloper/yap-dummy-package.git
 bar https://github.com/cdev-eloper/yascl-dummy-dependency.git
 
 json https://github.com/yaplo/pac-json.git
+yoga https://github.com/cdev-eloper/yoga.git
