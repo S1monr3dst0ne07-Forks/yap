@@ -70,7 +70,7 @@ if __name__ == '__main__':
     for t in range(len(tests)):
         test = tests[t]
 
-        print(f"{t:>3}/{len(tests):<3} {test}", end = '\r')
+        print(f"{t+1:>3}/{len(tests):<3} {test} {" " * 20}", end = '\r')
         check_path(BASE + '/' + test + '/' + TESTER)
 
         copy_test_to_base(test)
