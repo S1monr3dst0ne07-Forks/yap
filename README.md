@@ -56,6 +56,9 @@ script.
 
 You can pass an error message by writing into stderr.
 
+### Pulling projects
+If you install a project from online, you first have to do a pu!
+
 ### Packages
 If you want to create a package, here is how:
 
