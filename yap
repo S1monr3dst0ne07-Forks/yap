@@ -8,6 +8,7 @@ import stat
 import json
 import re
 import base64
+from dataclasses import dataclass as dc
 
 argc = len(sys.argv)
 
@@ -388,36 +389,42 @@ def project_update():
     reload_dependencies(name, packages, managed)
 
 
-def parse_libs():
-    names = []
-    links = []
+@dc
+class Libs:
+    assoc : dict[str, str]
 
-    with open(PATH_LIBS_TXT, 'r') as f:
-        lines = f.readlines()
+    def __getitem__(self, key):
+        return self.assoc[key]
+    def __contains__(self, elem):
+        return elem in self.assoc.keys()
 
-    for l in range(len(lines)):
-        line = lines[l].strip()
+    @classmethod
+    def parse(cls, path):
+        if not os.path.exists(path): return
+        with open(path, 'r') as f:
+            src = f.read()
 
-        if len(line) == 0:
-            continue
+        assoc = {}
+        for i, line in enumerate(map(str.strip, src.split('\n'))):
+            if not line: continue
+            parts = line.split()
 
-        split = line.split()
+            if len(parts) != 2:
+                print(f"{PATH_LIBS_TXT} is malformed (Line: {l + 1})!")
+                exit(1)
 
-        if len(split) != 2:
-            print(f"{PATH_LIBS_TXT} is malformed (Line: {l + 1})!")
+            key, value = parts
+            assoc[key] = value
+
+        return cls(assoc)
+
+    def check_official(self, name):
+        if name not in self.assoc.keys():
+            print(f"Unknown official package: '{name}'.")
             exit(1)
 
-        names.append(split[0])
-        links.append(split[1])
+libs = Libs.parse(PATH_LIBS_TXT)
 
-    return (names, links)
-
-def check_package_exists(name):
-    (names, links) = parse_libs()
-
-    if not name in names:
-        print(f"Unknown official package: '{name}'.")
-        exit(1)
 
 def check_package_dir(name):
     if not ( \
@@ -559,13 +566,8 @@ def dep_link(dep):
     if dep_is_official(dep):
         name = dep_name(dep)
 
-        check_package_exists(name)
-
-        (names, links) = parse_libs()
-
-        link = links[names.index(name)]
-
-        return link
+        libs.check_official(name)
+        return libs[name]
     else:
         return dep_source(dep)
 
@@ -627,9 +629,7 @@ def package():
     update_yap()
 
     in_name = sys.argv[2]
-    (names, links) = parse_libs()
-
-    if in_name in names:
+    if in_name in libs:
         name = in_name
         dep = {"name" : name, "source" : ""}
     else:
