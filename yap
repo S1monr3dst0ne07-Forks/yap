@@ -375,11 +375,14 @@ def project_update():
     packages = yap["packages"]
     managed  = yap["managed"]
 
-    remove_file("yascl")
+    if os.path.exists("yascl"):
+        remove_file("yascl")
     copy_file(PATH_COMP, "yascl")
     make_executable("yascl")
 
-    remove_dir("lib/")
+
+    if os.path.exists("lib/"):
+        remove_dir("lib/")
     copy_dir(PATH_YLIB, "lib/")
 
     reload_dependencies(name, packages, managed)
@@ -499,18 +502,19 @@ def reload_dependencies(name_bu, packages_bu, managed_bu):
 
     for d in managed:
         if not os.path.isdir(d):
-            print("The current project is in a broken state!")
-            print(f"Directory {d} is managed by yap but does not exist!")
-            exit(1)
-
-        copy_dir(d, LIBRARY_BU_PATH + '/' + d)
+            print("WARN: The current project is unitiated / broken!")
+        else:
+            copy_dir(d, LIBRARY_BU_PATH + '/' + d)
 
     try:
         print("Reloading all dependencies.")
 
         print("Removing libraries from project.")
         for d in managed:
-            remove_dir(d)
+            if not os.path.isdir(d):
+                print("WARN: The current project is unitiated / broken!")
+            else:
+                remove_dir(d)
 
         installed = set()
         managed   = set()
